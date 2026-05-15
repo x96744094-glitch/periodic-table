@@ -1,0 +1,1106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Interactive Periodic Table</title>
+<style>
+  :root {
+    --bg: #fafaf7;
+    --surface: #ffffff;
+    --surface-2: #f1efe8;
+    --text: #1a1a1a;
+    --text-2: #5f5e5a;
+    --text-3: #888780;
+    --border: rgba(0,0,0,0.12);
+    --border-2: rgba(0,0,0,0.25);
+    --shadow: 0 1px 3px rgba(0,0,0,0.06);
+    --accent: #534AB7;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1a1a1a;
+      --surface: #242424;
+      --surface-2: #2e2e2c;
+      --text: #f1efe8;
+      --text-2: #b4b2a9;
+      --text-3: #888780;
+      --border: rgba(255,255,255,0.12);
+      --border-2: rgba(255,255,255,0.25);
+      --shadow: 0 1px 3px rgba(0,0,0,0.3);
+      --accent: #AFA9EC;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Microsoft JhengHei", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    margin: 0;
+    padding: 24px 16px;
+    line-height: 1.5;
+  }
+  .container { max-width: 1200px; margin: 0 auto; }
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .header-text h1 {
+    font-size: 22px;
+    font-weight: 500;
+    margin: 0 0 4px 0;
+  }
+  .subtitle {
+    color: var(--text-2);
+    font-size: 13px;
+    margin: 0;
+  }
+  .header-actions {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .lang-switch {
+    display: inline-flex;
+    border: 0.5px solid var(--border-2);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .lang-switch button {
+    background: transparent;
+    border: none;
+    padding: 6px 12px;
+    font: inherit;
+    font-size: 13px;
+    color: var(--text-2);
+    cursor: pointer;
+  }
+  .lang-switch button.active {
+    background: var(--accent);
+    color: white;
+  }
+  .btn-organic {
+    font: inherit;
+    font-size: 13px;
+    padding: 6px 14px;
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .btn-organic:hover { opacity: 0.9; }
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  input[type="text"], select {
+    font: inherit;
+    padding: 8px 12px;
+    border: 0.5px solid var(--border-2);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--text);
+    font-size: 14px;
+    height: 36px;
+  }
+  input[type="text"] { flex: 1; min-width: 200px; }
+  select { min-width: 160px; }
+  input[type="text"]:focus, select:focus {
+    outline: none;
+    box-shadow: 0 0 0 2px rgba(83,74,183,0.3);
+  }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 16px;
+    font-size: 11px;
+  }
+  .legend-pill {
+    padding: 3px 9px;
+    border-radius: 8px;
+    border: 0.5px solid;
+    cursor: pointer;
+    user-select: none;
+    transition: transform 0.1s;
+  }
+  .legend-pill:hover { transform: translateY(-1px); }
+  .table-wrap {
+    overflow-x: auto;
+    padding-bottom: 8px;
+    margin-bottom: 16px;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(18, minmax(42px, 1fr));
+    gap: 4px;
+    min-width: 820px;
+  }
+  .cell {
+    aspect-ratio: 1;
+    border: 0.5px solid;
+    border-radius: 4px;
+    padding: 4px 2px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-family: inherit;
+    transition: transform 0.1s, opacity 0.15s;
+    overflow: hidden;
+  }
+  .cell:hover {
+    transform: scale(1.1);
+    z-index: 2;
+    position: relative;
+    box-shadow: var(--shadow);
+  }
+  .cell-num { font-size: 9px; line-height: 1; opacity: 0.85; }
+  .cell-sym { font-size: 16px; font-weight: 500; line-height: 1.1; margin-top: 2px; }
+  .cell-mass { font-size: 8px; line-height: 1; margin-top: 2px; opacity: 0.7; }
+  .row-label {
+    grid-column: 3;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 9px;
+    color: var(--text-3);
+  }
+  .detail {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 16px;
+    min-height: 200px;
+  }
+  .detail-empty {
+    color: var(--text-2);
+    text-align: center;
+    padding: 40px 0;
+    font-size: 14px;
+  }
+  .detail-grid {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 20px;
+    align-items: start;
+  }
+  .detail-tile {
+    border: 0.5px solid;
+    border-radius: 8px;
+    padding: 14px 18px;
+    text-align: center;
+    min-width: 110px;
+  }
+  .detail-tile .num { font-size: 12px; opacity: 0.8; }
+  .detail-tile .sym { font-size: 38px; font-weight: 500; line-height: 1; margin: 4px 0; }
+  .detail-tile .mass { font-size: 12px; opacity: 0.8; }
+  .detail-name { font-size: 20px; font-weight: 500; margin: 0 0 2px 0; }
+  .detail-meta { font-size: 12px; color: var(--text-2); margin-bottom: 12px; }
+  .detail-desc { font-size: 14px; line-height: 1.55; margin-bottom: 14px; }
+  .detail-props {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 10px;
+    font-size: 12px;
+  }
+  .prop {
+    background: var(--surface-2);
+    padding: 8px 12px;
+    border-radius: 6px;
+  }
+  .prop-label { color: var(--text-2); font-size: 11px; }
+  .prop-value { color: var(--text); font-weight: 500; margin-top: 2px; }
+  .bohr-section {
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 0.5px solid var(--border);
+  }
+  .bohr-title { font-size: 12px; color: var(--text-2); margin-bottom: 10px; }
+  .bohr-svg { display: block; margin: 0 auto; max-width: 100%; }
+
+  /* Organic chemistry overlay */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    display: none;
+    align-items: flex-start;
+    justify-content: center;
+    z-index: 100;
+    padding: 24px 16px;
+    overflow-y: auto;
+  }
+  .overlay.open { display: flex; }
+  .modal {
+    background: var(--bg);
+    border-radius: 12px;
+    width: 100%;
+    max-width: 1100px;
+    margin: auto;
+    padding: 24px;
+    position: relative;
+  }
+  .modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+  }
+  .modal-title { font-size: 20px; font-weight: 500; margin: 0; }
+  .modal-close {
+    background: transparent;
+    border: 0.5px solid var(--border-2);
+    border-radius: 6px;
+    width: 32px;
+    height: 32px;
+    cursor: pointer;
+    color: var(--text);
+    font-size: 18px;
+    line-height: 1;
+  }
+  .tabs {
+    display: flex;
+    gap: 4px;
+    border-bottom: 0.5px solid var(--border);
+    margin-bottom: 16px;
+  }
+  .tab {
+    font: inherit;
+    background: transparent;
+    border: none;
+    padding: 8px 16px;
+    cursor: pointer;
+    color: var(--text-2);
+    font-size: 14px;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -0.5px;
+  }
+  .tab.active { color: var(--text); border-bottom-color: var(--accent); }
+  .organic-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .organic-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 10px;
+  }
+  .organic-card {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: 8px;
+    padding: 10px;
+    cursor: pointer;
+    transition: transform 0.1s, border-color 0.15s;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+  .organic-card:hover {
+    transform: translateY(-2px);
+    border-color: var(--accent);
+  }
+  .organic-card .struct {
+    width: 100%;
+    height: 110px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: white;
+    border-radius: 6px;
+    margin-bottom: 8px;
+  }
+  .organic-card .struct svg { max-width: 100%; max-height: 100%; }
+  .organic-card .name { font-size: 13px; font-weight: 500; }
+  .organic-card .formula { font-size: 11px; color: var(--text-2); margin-top: 2px; }
+
+  .organic-detail {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 16px;
+    display: none;
+  }
+  .organic-detail.open { display: block; }
+  .organic-detail-grid {
+    display: grid;
+    grid-template-columns: 240px 1fr;
+    gap: 20px;
+    align-items: start;
+  }
+  .organic-detail .struct {
+    background: white;
+    border-radius: 8px;
+    padding: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 200px;
+  }
+  .organic-detail h3 { margin: 0 0 4px 0; font-size: 18px; font-weight: 500; }
+  .organic-detail .formula { font-size: 13px; color: var(--text-2); margin-bottom: 12px; }
+  .organic-detail .desc { font-size: 14px; line-height: 1.6; margin-bottom: 12px; }
+  .organic-detail .smiles {
+    font-family: ui-monospace, Menlo, Consolas, monospace;
+    font-size: 12px;
+    background: var(--surface-2);
+    padding: 8px 10px;
+    border-radius: 6px;
+    word-break: break-all;
+  }
+  @media (max-width: 700px) {
+    .detail-grid, .organic-detail-grid { grid-template-columns: 1fr; }
+    .detail-tile { justify-self: start; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <div class="header-text">
+      <h1 id="page-title">Interactive periodic table</h1>
+      <p class="subtitle" id="page-subtitle">Click any element for details, electron configuration, and Bohr model.</p>
+    </div>
+    <div class="header-actions">
+      <div class="lang-switch">
+        <button id="lang-en" class="active">EN</button>
+        <button id="lang-zh">中文</button>
+      </div>
+      <button class="btn-organic" id="open-organic">🧪 <span id="organic-btn-label">Organic chemistry</span></button>
+    </div>
+  </div>
+
+  <div class="controls">
+    <input type="text" id="search" placeholder="Search name, symbol, or number…" />
+    <select id="filter">
+      <option value="all">All categories</option>
+      <option value="alkali">Alkali metals</option>
+      <option value="alkaline">Alkaline earth</option>
+      <option value="transition">Transition metals</option>
+      <option value="post-transition">Post-transition metals</option>
+      <option value="metalloid">Metalloids</option>
+      <option value="nonmetal">Nonmetals</option>
+      <option value="halogen">Halogens</option>
+      <option value="noble">Noble gases</option>
+      <option value="lanthanide">Lanthanides</option>
+      <option value="actinide">Actinides</option>
+    </select>
+  </div>
+
+  <div class="legend" id="legend"></div>
+
+  <div class="table-wrap">
+    <div class="grid" id="grid"></div>
+  </div>
+
+  <div class="detail" id="detail">
+    <div class="detail-empty" id="detail-empty">Click any element above to see details.</div>
+  </div>
+</div>
+
+<!-- Organic chemistry modal -->
+<div class="overlay" id="organic-overlay">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 class="modal-title" id="modal-title">Organic chemistry</h2>
+      <button class="modal-close" id="modal-close" aria-label="Close">×</button>
+    </div>
+    <div class="tabs">
+      <button class="tab active" data-tab="groups" id="tab-groups">Functional groups</button>
+      <button class="tab" data-tab="molecules" id="tab-molecules">Molecules</button>
+    </div>
+    <div class="organic-controls">
+      <input type="text" id="organic-search" placeholder="Search…" style="flex: 1; min-width: 200px;" />
+      <select id="organic-filter" style="min-width: 160px;">
+        <option value="all">All categories</option>
+      </select>
+    </div>
+    <div class="organic-detail" id="organic-detail"></div>
+    <div class="organic-grid" id="organic-grid"></div>
+  </div>
+</div>
+
+<!-- SMILES Drawer for structure rendering -->
+<script src="https://unpkg.com/smiles-drawer@2.1.7/dist/smiles-drawer.min.js"></script>
+<script>
+// ============================================================
+// i18n
+// ============================================================
+const I18N = {
+  en: {
+    pageTitle: "Interactive periodic table",
+    pageSubtitle: "Click any element for details, electron configuration, and Bohr model.",
+    organicBtn: "Organic chemistry",
+    organicTitle: "Organic chemistry",
+    searchPlaceholder: "Search name, symbol, or number…",
+    organicSearchPlaceholder: "Search…",
+    allCategories: "All categories",
+    tabGroups: "Functional groups",
+    tabMolecules: "Molecules",
+    detailEmpty: "Click any element above to see details.",
+    propConfig: "Electron configuration",
+    propShells: "Shells",
+    propMelt: "Melting point",
+    propBoil: "Boiling point",
+    propDiscovered: "Discovered",
+    propBy: "By",
+    bohrTitle: "Bohr model — electron shells",
+    group: "group",
+    period: "period",
+    antiquity: "Antiquity",
+    knownAntiquity: "Known since antiquity",
+    unknown: "unknown",
+    smilesLabel: "SMILES",
+    formulaLabel: "Formula",
+    categoryLabel: "Category"
+  },
+  zh: {
+    pageTitle: "互動式週期表",
+    pageSubtitle: "點擊任何元素以查看詳細資訊、電子組態與波耳模型。",
+    organicBtn: "有機化學",
+    organicTitle: "有機化學",
+    searchPlaceholder: "搜尋名稱、符號或原子序…",
+    organicSearchPlaceholder: "搜尋…",
+    allCategories: "所有分類",
+    tabGroups: "官能基",
+    tabMolecules: "分子",
+    detailEmpty: "點擊上方任一元素以查看詳細資訊。",
+    propConfig: "電子組態",
+    propShells: "電子殼層",
+    propMelt: "熔點",
+    propBoil: "沸點",
+    propDiscovered: "發現年份",
+    propBy: "發現者",
+    bohrTitle: "波耳模型 — 電子殼層",
+    group: "族",
+    period: "週期",
+    antiquity: "古代",
+    knownAntiquity: "古代已知",
+    unknown: "未知",
+    smilesLabel: "SMILES 結構式",
+    formulaLabel: "分子式",
+    categoryLabel: "分類"
+  }
+};
+
+const CATEGORY_LABEL = {
+  alkali: { en: "Alkali metals", zh: "鹼金屬" },
+  alkaline: { en: "Alkaline earth", zh: "鹼土金屬" },
+  transition: { en: "Transition metals", zh: "過渡金屬" },
+  "post-transition": { en: "Post-transition metals", zh: "後過渡金屬" },
+  metalloid: { en: "Metalloids", zh: "類金屬" },
+  nonmetal: { en: "Nonmetals", zh: "非金屬" },
+  halogen: { en: "Halogens", zh: "鹵素" },
+  noble: { en: "Noble gases", zh: "惰性氣體" },
+  lanthanide: { en: "Lanthanides", zh: "鑭系元素" },
+  actinide: { en: "Actinides", zh: "錒系元素" }
+};
+
+// ============================================================
+// Element data
+// [num, symbol, en_name, zh_name, mass, group, row, category, melt°C, boil°C, config, shells, year, discoverer_en, discoverer_zh, desc_en, desc_zh]
+// ============================================================
+const ELEMENTS = [
+  [1,"H","Hydrogen","氫",1.008,1,1,"nonmetal",-259,-253,"1s¹",[1],1766,"Henry Cavendish","卡文迪許","Lightest element; most abundant in the universe.","最輕的元素;宇宙中含量最豐富。"],
+  [2,"He","Helium","氦",4.0026,18,1,"noble",-272,-269,"1s²",[2],1868,"Janssen / Lockyer","詹森 / 洛克耶","Second most abundant element in the universe.","宇宙中第二豐富的元素。"],
+  [3,"Li","Lithium","鋰",6.94,1,2,"alkali",181,1342,"[He] 2s¹",[2,1],1817,"Johan August Arfwedson","阿夫韋德松","Used in rechargeable batteries and mood stabilizers.","用於可充電電池與情緒穩定劑。"],
+  [4,"Be","Beryllium","鈹",9.0122,2,2,"alkaline",1287,2470,"[He] 2s²",[2,2],1798,"Louis-Nicolas Vauquelin","沃克蘭","Light, stiff metal used in aerospace alloys.","輕而堅硬,用於航太合金。"],
+  [5,"B","Boron","硼",10.81,13,2,"metalloid",2076,3927,"[He] 2s² 2p¹",[2,3],1808,"Gay-Lussac & Thénard","給呂薩克與泰納","Essential for plant growth; used in borosilicate glass.","植物生長必需元素;用於硼矽玻璃。"],
+  [6,"C","Carbon","碳",12.011,14,2,"nonmetal",3550,4827,"[He] 2s² 2p²",[2,4],null,"Known since antiquity","古代已知","Basis of all known life; forms diamond and graphite.","所有已知生命的基礎;形成鑽石與石墨。"],
+  [7,"N","Nitrogen","氮",14.007,15,2,"nonmetal",-210,-196,"[He] 2s² 2p³",[2,5],1772,"Daniel Rutherford","盧瑟福","78% of Earth's atmosphere.","佔地球大氣 78%。"],
+  [8,"O","Oxygen","氧",15.999,16,2,"nonmetal",-218,-183,"[He] 2s² 2p⁴",[2,6],1774,"Joseph Priestley / Scheele","普利斯特里 / 舍勒","Essential for respiration; 21% of atmosphere.","呼吸所需;佔大氣 21%。"],
+  [9,"F","Fluorine","氟",18.998,17,2,"halogen",-220,-188,"[He] 2s² 2p⁵",[2,7],1886,"Henri Moissan","莫瓦桑","Most reactive nonmetal; in toothpaste.","最活潑的非金屬;牙膏成分。"],
+  [10,"Ne","Neon","氖",20.180,18,2,"noble",-249,-246,"[He] 2s² 2p⁶",[2,8],1898,"Ramsay & Travers","拉姆齊與特拉弗斯","Glows red-orange in discharge tubes.","在放電管中發出橘紅色光。"],
+  [11,"Na","Sodium","鈉",22.990,1,3,"alkali",98,883,"[Ne] 3s¹",[2,8,1],1807,"Humphry Davy","戴維","Common in table salt (NaCl).","食鹽 (NaCl) 的主要成分。"],
+  [12,"Mg","Magnesium","鎂",24.305,2,3,"alkaline",650,1090,"[Ne] 3s²",[2,8,2],1755,"Joseph Black","布拉克","Burns bright white; in chlorophyll.","燃燒發出強光;葉綠素的成分。"],
+  [13,"Al","Aluminum","鋁",26.982,13,3,"post-transition",660,2519,"[Ne] 3s² 3p¹",[2,8,3],1825,"Hans Christian Ørsted","厄斯特","Most abundant metal in Earth's crust.","地殼中含量最豐富的金屬。"],
+  [14,"Si","Silicon","矽",28.085,14,3,"metalloid",1414,3265,"[Ne] 3s² 3p²",[2,8,4],1824,"Jöns Jacob Berzelius","貝吉里斯","Backbone of semiconductors and glass.","半導體與玻璃的核心元素。"],
+  [15,"P","Phosphorus","磷",30.974,15,3,"nonmetal",44,280,"[Ne] 3s² 3p³",[2,8,5],1669,"Hennig Brand","布朗德","Essential for DNA and ATP.","DNA 與 ATP 必需元素。"],
+  [16,"S","Sulfur","硫",32.06,16,3,"nonmetal",115,445,"[Ne] 3s² 3p⁴",[2,8,6],null,"Known since antiquity","古代已知","Yellow solid; smells of rotten eggs as H₂S.","黃色固體;H₂S 帶臭蛋味。"],
+  [17,"Cl","Chlorine","氯",35.45,17,3,"halogen",-102,-34,"[Ne] 3s² 3p⁵",[2,8,7],1774,"Carl Wilhelm Scheele","舍勒","Disinfects pools and drinking water.","用於游泳池與飲水消毒。"],
+  [18,"Ar","Argon","氬",39.948,18,3,"noble",-189,-186,"[Ne] 3s² 3p⁶",[2,8,8],1894,"Lord Rayleigh & Ramsay","瑞利與拉姆齊","Inert gas used in welding shields.","惰性氣體;用於焊接保護。"],
+  [19,"K","Potassium","鉀",39.098,1,4,"alkali",64,759,"[Ar] 4s¹",[2,8,8,1],1807,"Humphry Davy","戴維","Essential electrolyte in living cells.","活細胞中的必要電解質。"],
+  [20,"Ca","Calcium","鈣",40.078,2,4,"alkaline",842,1484,"[Ar] 4s²",[2,8,8,2],1808,"Humphry Davy","戴維","Major component of bones and teeth.","骨骼與牙齒的主要成分。"],
+  [21,"Sc","Scandium","鈧",44.956,3,4,"transition",1541,2836,"[Ar] 3d¹ 4s²",[2,8,9,2],1879,"Lars Fredrik Nilson","尼爾森","Used in aerospace alloys and lighting.","用於航太合金與照明。"],
+  [22,"Ti","Titanium","鈦",47.867,4,4,"transition",1668,3287,"[Ar] 3d² 4s²",[2,8,10,2],1791,"William Gregor","格雷戈爾","Strong, light, corrosion-resistant.","堅固、輕量、抗腐蝕。"],
+  [23,"V","Vanadium","釩",50.942,5,4,"transition",1910,3407,"[Ar] 3d³ 4s²",[2,8,11,2],1801,"Andrés Manuel del Río","德爾里奧","Strengthens steel alloys.","強化鋼合金。"],
+  [24,"Cr","Chromium","鉻",51.996,6,4,"transition",1907,2671,"[Ar] 3d⁵ 4s¹",[2,8,13,1],1797,"Louis-Nicolas Vauquelin","沃克蘭","Gives stainless steel its shine.","不鏽鋼光澤的來源。"],
+  [25,"Mn","Manganese","錳",54.938,7,4,"transition",1246,2061,"[Ar] 3d⁵ 4s²",[2,8,13,2],1774,"Johan Gottlieb Gahn","甘恩","Toughens steel; essential micronutrient.","強化鋼材;必需微量營養素。"],
+  [26,"Fe","Iron","鐵",55.845,8,4,"transition",1538,2862,"[Ar] 3d⁶ 4s²",[2,8,14,2],null,"Known since antiquity","古代已知","Most common element on Earth by mass.","地球上質量最豐富的元素。"],
+  [27,"Co","Cobalt","鈷",58.933,9,4,"transition",1495,2927,"[Ar] 3d⁷ 4s²",[2,8,15,2],1735,"Georg Brandt","布蘭特","Blue pigments; lithium-ion battery cathodes.","藍色顏料;鋰電池正極。"],
+  [28,"Ni","Nickel","鎳",58.693,10,4,"transition",1455,2913,"[Ar] 3d⁸ 4s²",[2,8,16,2],1751,"Axel Fredrik Cronstedt","克龍斯泰特","Used in coins and stainless steel.","用於硬幣與不鏽鋼。"],
+  [29,"Cu","Copper","銅",63.546,11,4,"transition",1085,2562,"[Ar] 3d¹⁰ 4s¹",[2,8,18,1],null,"Known since antiquity","古代已知","Excellent conductor; used in wiring.","優良導體;用於電線。"],
+  [30,"Zn","Zinc","鋅",65.38,12,4,"transition",420,907,"[Ar] 3d¹⁰ 4s²",[2,8,18,2],1746,"Andreas Sigismund Marggraf","馬格拉夫","Galvanizes steel; essential nutrient.","鍍鋅;必需營養素。"],
+  [31,"Ga","Gallium","鎵",69.723,13,4,"post-transition",30,2204,"[Ar] 3d¹⁰ 4s² 4p¹",[2,8,18,3],1875,"Lecoq de Boisbaudran","布瓦博德蘭","Melts in your hand.","在手心就會融化。"],
+  [32,"Ge","Germanium","鍺",72.630,14,4,"metalloid",938,2833,"[Ar] 3d¹⁰ 4s² 4p²",[2,8,18,4],1886,"Clemens Winkler","溫克勒","Early semiconductor; now in fiber optics.","早期半導體;現用於光纖。"],
+  [33,"As","Arsenic","砷",74.922,15,4,"metalloid",817,614,"[Ar] 3d¹⁰ 4s² 4p³",[2,8,18,5],1250,"Albertus Magnus","大阿爾伯特","Notorious poison; some semiconductor uses.","著名毒物;部分用於半導體。"],
+  [34,"Se","Selenium","硒",78.971,16,4,"nonmetal",221,685,"[Ar] 3d¹⁰ 4s² 4p⁴",[2,8,18,6],1817,"Jöns Jacob Berzelius","貝吉里斯","Photoconductor; essential trace element.","光導體;必需微量元素。"],
+  [35,"Br","Bromine","溴",79.904,17,4,"halogen",-7,59,"[Ar] 3d¹⁰ 4s² 4p⁵",[2,8,18,7],1826,"Antoine Jérôme Balard","巴拉爾","One of two liquid elements at room temp.","常溫下兩種液態元素之一。"],
+  [36,"Kr","Krypton","氪",83.798,18,4,"noble",-157,-153,"[Ar] 3d¹⁰ 4s² 4p⁶",[2,8,18,8],1898,"Ramsay & Travers","拉姆齊與特拉弗斯","Used in high-performance lighting.","用於高效照明。"],
+  [37,"Rb","Rubidium","銣",85.468,1,5,"alkali",39,688,"[Kr] 5s¹",[2,8,18,8,1],1861,"Bunsen & Kirchhoff","本生與克希何夫","Used in atomic clocks.","用於原子鐘。"],
+  [38,"Sr","Strontium","鍶",87.62,2,5,"alkaline",777,1382,"[Kr] 5s²",[2,8,18,8,2],1790,"Adair Crawford","克勞福德","Red color in fireworks.","煙火中的紅色色源。"],
+  [39,"Y","Yttrium","釔",88.906,3,5,"transition",1526,3336,"[Kr] 4d¹ 5s²",[2,8,18,9,2],1794,"Johan Gadolin","加多林","In LEDs and superconductors.","用於 LED 與超導體。"],
+  [40,"Zr","Zirconium","鋯",91.224,4,5,"transition",1855,4409,"[Kr] 4d² 5s²",[2,8,18,10,2],1789,"Martin Heinrich Klaproth","克拉普羅特","Corrosion-resistant; nuclear fuel cladding.","抗腐蝕;核燃料包覆材。"],
+  [41,"Nb","Niobium","鈮",92.906,5,5,"transition",2477,4744,"[Kr] 4d⁴ 5s¹",[2,8,18,12,1],1801,"Charles Hatchett","哈契特","Superconducting magnets.","超導磁鐵。"],
+  [42,"Mo","Molybdenum","鉬",95.95,6,5,"transition",2623,4639,"[Kr] 4d⁵ 5s¹",[2,8,18,13,1],1778,"Carl Wilhelm Scheele","舍勒","High-strength steel alloys.","高強度鋼合金。"],
+  [43,"Tc","Technetium","鎝",98,7,5,"transition",2157,4265,"[Kr] 4d⁵ 5s²",[2,8,18,13,2],1937,"Perrier & Segrè","佩里耶與塞格雷","First synthetic element; medical imaging.","首個人造元素;用於醫學影像。"],
+  [44,"Ru","Ruthenium","釕",101.07,8,5,"transition",2334,4150,"[Kr] 4d⁷ 5s¹",[2,8,18,15,1],1844,"Karl Ernst Claus","克勞斯","Hardens platinum and palladium alloys.","強化鉑與鈀合金。"],
+  [45,"Rh","Rhodium","銠",102.91,9,5,"transition",1964,3695,"[Kr] 4d⁸ 5s¹",[2,8,18,16,1],1803,"William Hyde Wollaston","沃拉斯頓","In catalytic converters.","用於催化轉化器。"],
+  [46,"Pd","Palladium","鈀",106.42,10,5,"transition",1555,2963,"[Kr] 4d¹⁰",[2,8,18,18],1803,"William Hyde Wollaston","沃拉斯頓","Hydrogen storage; jewelry.","儲氫;珠寶。"],
+  [47,"Ag","Silver","銀",107.87,11,5,"transition",962,2162,"[Kr] 4d¹⁰ 5s¹",[2,8,18,18,1],null,"Known since antiquity","古代已知","Best electrical conductor of any element.","所有元素中導電性最佳。"],
+  [48,"Cd","Cadmium","鎘",112.41,12,5,"transition",321,767,"[Kr] 4d¹⁰ 5s²",[2,8,18,18,2],1817,"Friedrich Stromeyer","施特羅邁爾","Toxic; older batteries and pigments.","有毒;舊式電池與顏料。"],
+  [49,"In","Indium","銦",114.82,13,5,"post-transition",157,2072,"[Kr] 4d¹⁰ 5s² 5p¹",[2,8,18,18,3],1863,"Reich & Richter","賴希與里希特","Touchscreens (indium tin oxide).","觸控螢幕 (ITO)。"],
+  [50,"Sn","Tin","錫",118.71,14,5,"post-transition",232,2602,"[Kr] 4d¹⁰ 5s² 5p²",[2,8,18,18,4],null,"Known since antiquity","古代已知","Used in solder and bronze.","用於焊料與青銅。"],
+  [51,"Sb","Antimony","銻",121.76,15,5,"metalloid",631,1587,"[Kr] 4d¹⁰ 5s² 5p³",[2,8,18,18,5],null,"Known since antiquity","古代已知","Flame retardants; ancient cosmetic.","阻燃劑;古代化妝品。"],
+  [52,"Te","Tellurium","碲",127.60,16,5,"metalloid",450,988,"[Kr] 4d¹⁰ 5s² 5p⁴",[2,8,18,18,6],1782,"Franz-Joseph Müller","穆勒","Solar panels; alloying agent.","太陽能板;合金劑。"],
+  [53,"I","Iodine","碘",126.90,17,5,"halogen",114,184,"[Kr] 4d¹⁰ 5s² 5p⁵",[2,8,18,18,7],1811,"Bernard Courtois","庫爾圖瓦","Essential for thyroid function.","甲狀腺功能必需。"],
+  [54,"Xe","Xenon","氙",131.29,18,5,"noble",-112,-108,"[Kr] 4d¹⁰ 5s² 5p⁶",[2,8,18,18,8],1898,"Ramsay & Travers","拉姆齊與特拉弗斯","Headlights and ion thrusters.","車頭燈與離子推進器。"],
+  [55,"Cs","Cesium","銫",132.91,1,6,"alkali",28,671,"[Xe] 6s¹",[2,8,18,18,8,1],1860,"Bunsen & Kirchhoff","本生與克希何夫","Defines the SI second via atomic clocks.","用於定義 SI 秒的原子鐘。"],
+  [56,"Ba","Barium","鋇",137.33,2,6,"alkaline",727,1897,"[Xe] 6s²",[2,8,18,18,8,2],1808,"Humphry Davy","戴維","Used in X-ray contrast agents.","用於 X 光顯影劑。"],
+  [57,"La","Lanthanum","鑭",138.91,3,6,"lanthanide",920,3464,"[Xe] 5d¹ 6s²",[2,8,18,18,9,2],1839,"Carl Gustaf Mosander","莫桑德","In camera lenses and hybrid car batteries.","用於相機鏡頭與混合動力電池。"],
+  [58,"Ce","Cerium","鈰",140.12,4,9,"lanthanide",795,3360,"[Xe] 4f¹ 5d¹ 6s²",[2,8,18,19,9,2],1803,"Berzelius / Klaproth","貝吉里斯 / 克拉普羅特","Most abundant rare earth; lighter flints.","最豐富的稀土;打火石。"],
+  [59,"Pr","Praseodymium","鐠",140.91,5,9,"lanthanide",935,3290,"[Xe] 4f³ 6s²",[2,8,18,21,8,2],1885,"Carl Auer von Welsbach","奧爾·馮·韋爾斯巴赫","Strong magnets; welder's goggles.","強磁鐵;焊工眼鏡。"],
+  [60,"Nd","Neodymium","釹",144.24,6,9,"lanthanide",1024,3074,"[Xe] 4f⁴ 6s²",[2,8,18,22,8,2],1885,"Carl Auer von Welsbach","奧爾·馮·韋爾斯巴赫","Powerful permanent magnets.","強力永久磁鐵。"],
+  [61,"Pm","Promethium","鉕",145,7,9,"lanthanide",1042,3000,"[Xe] 4f⁵ 6s²",[2,8,18,23,8,2],1945,"Marinsky, Glendenin & Coryell","馬林斯基等","Radioactive; used in luminous paint.","放射性;用於夜光漆。"],
+  [62,"Sm","Samarium","釤",150.36,8,9,"lanthanide",1072,1900,"[Xe] 4f⁶ 6s²",[2,8,18,24,8,2],1879,"Lecoq de Boisbaudran","布瓦博德蘭","Cobalt magnets; cancer treatment.","釤鈷磁鐵;癌症治療。"],
+  [63,"Eu","Europium","銪",151.96,9,9,"lanthanide",822,1529,"[Xe] 4f⁷ 6s²",[2,8,18,25,8,2],1901,"Eugène-Anatole Demarçay","德馬塞","Red phosphors in older CRT screens.","舊式 CRT 螢幕紅色螢光體。"],
+  [64,"Gd","Gadolinium","釓",157.25,10,9,"lanthanide",1313,3273,"[Xe] 4f⁷ 5d¹ 6s²",[2,8,18,25,9,2],1880,"Jean Charles de Marignac","馬里尼亞克","MRI contrast agents.","MRI 顯影劑。"],
+  [65,"Tb","Terbium","鋱",158.93,11,9,"lanthanide",1356,3230,"[Xe] 4f⁹ 6s²",[2,8,18,27,8,2],1843,"Carl Gustaf Mosander","莫桑德","Green phosphors; solid-state devices.","綠色螢光體;固態裝置。"],
+  [66,"Dy","Dysprosium","鏑",162.50,12,9,"lanthanide",1412,2567,"[Xe] 4f¹⁰ 6s²",[2,8,18,28,8,2],1886,"Lecoq de Boisbaudran","布瓦博德蘭","In high-temperature magnets.","用於高溫磁鐵。"],
+  [67,"Ho","Holmium","鈥",164.93,13,9,"lanthanide",1474,2700,"[Xe] 4f¹¹ 6s²",[2,8,18,29,8,2],1878,"Soret / Cleve","索雷 / 克萊夫","Strongest magnetic moment of any element.","所有元素中磁矩最強。"],
+  [68,"Er","Erbium","鉺",167.26,14,9,"lanthanide",1529,2868,"[Xe] 4f¹² 6s²",[2,8,18,30,8,2],1843,"Carl Gustaf Mosander","莫桑德","Fiber-optic amplifiers.","光纖放大器。"],
+  [69,"Tm","Thulium","銩",168.93,15,9,"lanthanide",1545,1950,"[Xe] 4f¹³ 6s²",[2,8,18,31,8,2],1879,"Per Teodor Cleve","克萊夫","Rarest stable lanthanide.","最稀有的穩定鑭系元素。"],
+  [70,"Yb","Ytterbium","鐿",173.05,16,9,"lanthanide",819,1196,"[Xe] 4f¹⁴ 6s²",[2,8,18,32,8,2],1878,"Jean Charles de Marignac","馬里尼亞克","Atomic clocks and lasers.","原子鐘與雷射。"],
+  [71,"Lu","Lutetium","鎦",174.97,17,9,"lanthanide",1663,3402,"[Xe] 4f¹⁴ 5d¹ 6s²",[2,8,18,32,9,2],1907,"Urbain / von Welsbach","於爾班 / 馮·韋爾斯巴赫","Cancer therapy radiopharmaceuticals.","癌症治療放射藥物。"],
+  [72,"Hf","Hafnium","鉿",178.49,4,6,"transition",2233,4603,"[Xe] 4f¹⁴ 5d² 6s²",[2,8,18,32,10,2],1923,"Coster & Hevesy","科斯特與赫維西","Used in nuclear control rods.","用於核反應爐控制棒。"],
+  [73,"Ta","Tantalum","鉭",180.95,5,6,"transition",3017,5458,"[Xe] 4f¹⁴ 5d³ 6s²",[2,8,18,32,11,2],1802,"Anders Gustaf Ekeberg","埃克貝里","Capacitors in phones and electronics.","手機與電子產品電容。"],
+  [74,"W","Tungsten","鎢",183.84,6,6,"transition",3422,5555,"[Xe] 4f¹⁴ 5d⁴ 6s²",[2,8,18,32,12,2],1783,"Juan José & Fausto Elhuyar","埃爾尤亞兄弟","Highest melting point of any metal.","所有金屬中熔點最高。"],
+  [75,"Re","Rhenium","錸",186.21,7,6,"transition",3186,5596,"[Xe] 4f¹⁴ 5d⁵ 6s²",[2,8,18,32,13,2],1925,"Noddack, Tacke & Berg","諾達克等","Jet engine alloys.","噴射引擎合金。"],
+  [76,"Os","Osmium","鋨",190.23,8,6,"transition",3033,5012,"[Xe] 4f¹⁴ 5d⁶ 6s²",[2,8,18,32,14,2],1803,"Smithson Tennant","坦南特","Densest naturally occurring element.","自然界密度最大的元素。"],
+  [77,"Ir","Iridium","銥",192.22,9,6,"transition",2466,4428,"[Xe] 4f¹⁴ 5d⁷ 6s²",[2,8,18,32,15,2],1803,"Smithson Tennant","坦南特","Most corrosion-resistant metal.","最抗腐蝕的金屬。"],
+  [78,"Pt","Platinum","鉑",195.08,10,6,"transition",1768,3825,"[Xe] 4f¹⁴ 5d⁹ 6s¹",[2,8,18,32,17,1],1735,"Antonio de Ulloa","烏略亞","Catalytic converters; jewelry.","催化轉化器;珠寶。"],
+  [79,"Au","Gold","金",196.97,11,6,"transition",1064,2856,"[Xe] 4f¹⁴ 5d¹⁰ 6s¹",[2,8,18,32,18,1],null,"Known since antiquity","古代已知","Symbol of wealth; non-corrosive.","財富象徵;不易腐蝕。"],
+  [80,"Hg","Mercury","汞",200.59,12,6,"transition",-39,357,"[Xe] 4f¹⁴ 5d¹⁰ 6s²",[2,8,18,32,18,2],null,"Known since antiquity","古代已知","Only metal liquid at room temperature.","唯一在室溫下為液態的金屬。"],
+  [81,"Tl","Thallium","鉈",204.38,13,6,"post-transition",304,1473,"[Xe] 4f¹⁴ 5d¹⁰ 6s² 6p¹",[2,8,18,32,18,3],1861,"William Crookes","克魯克斯","Highly toxic; once used in rat poison.","劇毒;曾用於滅鼠藥。"],
+  [82,"Pb","Lead","鉛",207.2,14,6,"post-transition",327,1749,"[Xe] 4f¹⁴ 5d¹⁰ 6s² 6p²",[2,8,18,32,18,4],null,"Known since antiquity","古代已知","Dense, soft; long used in plumbing and batteries.","密度大、柔軟;長用於水管與電池。"],
+  [83,"Bi","Bismuth","鉍",208.98,15,6,"post-transition",271,1564,"[Xe] 4f¹⁴ 5d¹⁰ 6s² 6p³",[2,8,18,32,18,5],1753,"Claude François Geoffroy","若弗魯瓦","Forms iridescent rainbow crystals.","形成虹彩結晶。"],
+  [84,"Po","Polonium","釙",209,16,6,"post-transition",254,962,"[Xe] 4f¹⁴ 5d¹⁰ 6s² 6p⁴",[2,8,18,32,18,6],1898,"Pierre & Marie Curie","居禮夫婦","Highly radioactive; discovered by Marie Curie.","強放射性;居禮夫人發現。"],
+  [85,"At","Astatine","砈",210,17,6,"halogen",302,337,"[Xe] 4f¹⁴ 5d¹⁰ 6s² 6p⁵",[2,8,18,32,18,7],1940,"Corson, MacKenzie & Segrè","科爾森等","Rarest naturally occurring element.","自然界最稀有的元素。"],
+  [86,"Rn","Radon","氡",222,18,6,"noble",-71,-62,"[Xe] 4f¹⁴ 5d¹⁰ 6s² 6p⁶",[2,8,18,32,18,8],1900,"Friedrich Ernst Dorn","多恩","Radioactive gas from uranium decay.","鈾衰變的放射性氣體。"],
+  [87,"Fr","Francium","鍅",223,1,7,"alkali",27,677,"[Rn] 7s¹",[2,8,18,32,18,8,1],1939,"Marguerite Perey","佩雷","Extremely rare and radioactive.","極稀有的放射性元素。"],
+  [88,"Ra","Radium","鐳",226,2,7,"alkaline",700,1737,"[Rn] 7s²",[2,8,18,32,18,8,2],1898,"Pierre & Marie Curie","居禮夫婦","Famously studied by Marie Curie.","居禮夫人著名研究對象。"],
+  [89,"Ac","Actinium","錒",227,3,7,"actinide",1050,3200,"[Rn] 6d¹ 7s²",[2,8,18,32,18,9,2],1899,"André-Louis Debierne","德比爾納","Glows pale blue in the dark.","在暗處發出淡藍光。"],
+  [90,"Th","Thorium","釷",232.04,4,10,"actinide",1750,4788,"[Rn] 6d² 7s²",[2,8,18,32,18,10,2],1828,"Jöns Jacob Berzelius","貝吉里斯","Potential nuclear fuel.","潛在核燃料。"],
+  [91,"Pa","Protactinium","鏷",231.04,5,10,"actinide",1572,4000,"[Rn] 5f² 6d¹ 7s²",[2,8,18,32,20,9,2],1913,"Fajans & Göhring","法揚斯與格林","One of the rarest natural elements.","自然界最稀有元素之一。"],
+  [92,"U","Uranium","鈾",238.03,6,10,"actinide",1135,4131,"[Rn] 5f³ 6d¹ 7s²",[2,8,18,32,21,9,2],1789,"Martin Heinrich Klaproth","克拉普羅特","Powers nuclear reactors and weapons.","用於核反應爐與核武。"],
+  [93,"Np","Neptunium","錼",237,7,10,"actinide",644,3902,"[Rn] 5f⁴ 6d¹ 7s²",[2,8,18,32,22,9,2],1940,"McMillan & Abelson","麥克米倫與阿貝爾森","First transuranium element discovered.","首個發現的超鈾元素。"],
+  [94,"Pu","Plutonium","鈽",244,8,10,"actinide",640,3228,"[Rn] 5f⁶ 7s²",[2,8,18,32,24,8,2],1940,"Seaborg et al.","西博格等","Used in nuclear weapons and reactors.","用於核武與核反應爐。"],
+  [95,"Am","Americium","鋂",243,9,10,"actinide",1176,2607,"[Rn] 5f⁷ 7s²",[2,8,18,32,25,8,2],1944,"Seaborg et al.","西博格等","In household smoke detectors.","家用煙霧偵測器。"],
+  [96,"Cm","Curium","鋦",247,10,10,"actinide",1340,3110,"[Rn] 5f⁷ 6d¹ 7s²",[2,8,18,32,25,9,2],1944,"Seaborg, James & Ghiorso","西博格等","Named after the Curies.","以居禮夫婦命名。"],
+  [97,"Bk","Berkelium","鉳",247,11,10,"actinide",986,2627,"[Rn] 5f⁹ 7s²",[2,8,18,32,27,8,2],1949,"Thompson, Ghiorso & Seaborg","湯普森等","Named after Berkeley, California.","以柏克萊命名。"],
+  [98,"Cf","Californium","鉲",251,12,10,"actinide",900,1470,"[Rn] 5f¹⁰ 7s²",[2,8,18,32,28,8,2],1950,"Thompson et al.","湯普森等","Used in neutron sources.","用於中子源。"],
+  [99,"Es","Einsteinium","鑀",252,13,10,"actinide",860,996,"[Rn] 5f¹¹ 7s²",[2,8,18,32,29,8,2],1952,"Ghiorso et al.","吉奧索等","Named after Albert Einstein.","以愛因斯坦命名。"],
+  [100,"Fm","Fermium","鐨",257,14,10,"actinide",1527,null,"[Rn] 5f¹² 7s²",[2,8,18,32,30,8,2],1952,"Ghiorso et al.","吉奧索等","Named after Enrico Fermi.","以費米命名。"],
+  [101,"Md","Mendelevium","鍆",258,15,10,"actinide",827,null,"[Rn] 5f¹³ 7s²",[2,8,18,32,31,8,2],1955,"Ghiorso et al.","吉奧索等","Named after Dmitri Mendeleev.","以門得列夫命名。"],
+  [102,"No","Nobelium","鍩",259,16,10,"actinide",827,null,"[Rn] 5f¹⁴ 7s²",[2,8,18,32,32,8,2],1966,"JINR Dubna","JINR 杜布納","Named after Alfred Nobel.","以諾貝爾命名。"],
+  [103,"Lr","Lawrencium","鐒",266,17,10,"actinide",1627,null,"[Rn] 5f¹⁴ 7s² 7p¹",[2,8,18,32,32,8,3],1961,"Ghiorso et al.","吉奧索等","Named after Ernest Lawrence.","以勞倫斯命名。"],
+  [104,"Rf","Rutherfordium","鑪",267,4,7,"transition",2100,5500,"[Rn] 5f¹⁴ 6d² 7s²",[2,8,18,32,32,10,2],1964,"JINR / LBL","JINR / LBL","Synthetic; named after Ernest Rutherford.","人工合成;以拉塞福命名。"],
+  [105,"Db","Dubnium","𨧀",268,5,7,"transition",null,null,"[Rn] 5f¹⁴ 6d³ 7s²",[2,8,18,32,32,11,2],1968,"JINR / LBL","JINR / LBL","Synthetic superheavy element.","人工合成超重元素。"],
+  [106,"Sg","Seaborgium","𨭎",269,6,7,"transition",null,null,"[Rn] 5f¹⁴ 6d⁴ 7s²",[2,8,18,32,32,12,2],1974,"LBL / JINR","LBL / JINR","Named after Glenn Seaborg.","以西博格命名。"],
+  [107,"Bh","Bohrium","𨨏",270,7,7,"transition",null,null,"[Rn] 5f¹⁴ 6d⁵ 7s²",[2,8,18,32,32,13,2],1981,"GSI Darmstadt","GSI 達姆施塔特","Named after Niels Bohr.","以波耳命名。"],
+  [108,"Hs","Hassium","𨭆",269,8,7,"transition",null,null,"[Rn] 5f¹⁴ 6d⁶ 7s²",[2,8,18,32,32,14,2],1984,"GSI Darmstadt","GSI 達姆施塔特","Named after the German state of Hesse.","以德國黑森邦命名。"],
+  [109,"Mt","Meitnerium","䥑",278,9,7,"transition",null,null,"[Rn] 5f¹⁴ 6d⁷ 7s²",[2,8,18,32,32,15,2],1982,"GSI Darmstadt","GSI 達姆施塔特","Named after Lise Meitner.","以邁特納命名。"],
+  [110,"Ds","Darmstadtium","鐽",281,10,7,"transition",null,null,"[Rn] 5f¹⁴ 6d⁸ 7s²",[2,8,18,32,32,16,2],1994,"GSI Darmstadt","GSI 達姆施塔特","Named after Darmstadt, Germany.","以達姆施塔特命名。"],
+  [111,"Rg","Roentgenium","錀",282,11,7,"transition",null,null,"[Rn] 5f¹⁴ 6d⁹ 7s²",[2,8,18,32,32,17,2],1994,"GSI Darmstadt","GSI 達姆施塔特","Named after Wilhelm Röntgen.","以倫琴命名。"],
+  [112,"Cn","Copernicium","鎶",285,12,7,"transition",null,null,"[Rn] 5f¹⁴ 6d¹⁰ 7s²",[2,8,18,32,32,18,2],1996,"GSI Darmstadt","GSI 達姆施塔特","Named after Nicolaus Copernicus.","以哥白尼命名。"],
+  [113,"Nh","Nihonium","鉨",286,13,7,"post-transition",null,null,"[Rn] 5f¹⁴ 6d¹⁰ 7s² 7p¹",[2,8,18,32,32,18,3],2004,"RIKEN Japan","日本理化學研究所","First element discovered in Asia (Japan).","首個在亞洲 (日本) 發現的元素。"],
+  [114,"Fl","Flerovium","鈇",289,14,7,"post-transition",null,null,"[Rn] 5f¹⁴ 6d¹⁰ 7s² 7p²",[2,8,18,32,32,18,4],1998,"JINR Dubna","JINR 杜布納","Named after physicist Georgy Flyorov.","以弗廖羅夫命名。"],
+  [115,"Mc","Moscovium","鏌",290,15,7,"post-transition",null,null,"[Rn] 5f¹⁴ 6d¹⁰ 7s² 7p³",[2,8,18,32,32,18,5],2003,"JINR / LLNL","JINR / LLNL","Named after Moscow.","以莫斯科命名。"],
+  [116,"Lv","Livermorium","鉝",293,16,7,"post-transition",null,null,"[Rn] 5f¹⁴ 6d¹⁰ 7s² 7p⁴",[2,8,18,32,32,18,6],2000,"JINR / LLNL","JINR / LLNL","Named after Livermore, California.","以利弗莫爾命名。"],
+  [117,"Ts","Tennessine","鿬",294,17,7,"halogen",null,null,"[Rn] 5f¹⁴ 6d¹⁰ 7s² 7p⁵",[2,8,18,32,32,18,7],2010,"JINR / ORNL / Vanderbilt","JINR / ORNL / 范德比","Named after Tennessee.","以田納西州命名。"],
+  [118,"Og","Oganesson","鿫",294,18,7,"noble",null,null,"[Rn] 5f¹⁴ 6d¹⁰ 7s² 7p⁶",[2,8,18,32,32,18,8],2002,"JINR / LLNL","JINR / LLNL","Heaviest known element; named after Yuri Oganessian.","已知最重的元素;以奧加涅相命名。"]
+];
+
+const RAMP_KEY = {
+  alkali: "red", alkaline: "amber", transition: "blue", "post-transition": "teal",
+  metalloid: "green", nonmetal: "purple", halogen: "pink", noble: "coral",
+  lanthanide: "graydark", actinide: "graydarker"
+};
+
+const RAMP = {
+  red:        { lightBg: "#FCEBEB", lightBorder: "#A32D2D", lightText: "#501313", darkBg: "#791F1F", darkBorder: "#F09595", darkText: "#FCEBEB" },
+  amber:      { lightBg: "#FAEEDA", lightBorder: "#854F0B", lightText: "#412402", darkBg: "#633806", darkBorder: "#EF9F27", darkText: "#FAEEDA" },
+  blue:       { lightBg: "#E6F1FB", lightBorder: "#185FA5", lightText: "#042C53", darkBg: "#0C447C", darkBorder: "#85B7EB", darkText: "#E6F1FB" },
+  teal:       { lightBg: "#E1F5EE", lightBorder: "#0F6E56", lightText: "#04342C", darkBg: "#085041", darkBorder: "#5DCAA5", darkText: "#E1F5EE" },
+  green:      { lightBg: "#EAF3DE", lightBorder: "#3B6D11", lightText: "#173404", darkBg: "#27500A", darkBorder: "#97C459", darkText: "#EAF3DE" },
+  purple:     { lightBg: "#EEEDFE", lightBorder: "#534AB7", lightText: "#26215C", darkBg: "#3C3489", darkBorder: "#AFA9EC", darkText: "#EEEDFE" },
+  pink:       { lightBg: "#FBEAF0", lightBorder: "#993556", lightText: "#4B1528", darkBg: "#72243E", darkBorder: "#ED93B1", darkText: "#FBEAF0" },
+  coral:      { lightBg: "#FAECE7", lightBorder: "#993C1D", lightText: "#4A1B0C", darkBg: "#712B13", darkBorder: "#F0997B", darkText: "#FAECE7" },
+  graydark:   { lightBg: "#D3D1C7", lightBorder: "#5F5E5A", lightText: "#2C2C2A", darkBg: "#444441", darkBorder: "#B4B2A9", darkText: "#F1EFE8" },
+  graydarker: { lightBg: "#B4B2A9", lightBorder: "#444441", lightText: "#2C2C2A", darkBg: "#2C2C2A", darkBorder: "#888780", darkText: "#F1EFE8" }
+};
+
+const isDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+function colorFor(cat) {
+  const r = RAMP[RAMP_KEY[cat]];
+  return isDark
+    ? { bg: r.darkBg, text: r.darkText, border: r.darkBorder }
+    : { bg: r.lightBg, text: r.lightText, border: r.lightBorder };
+}
+
+// ============================================================
+// Organic chemistry data
+// ============================================================
+const FUNCTIONAL_GROUPS = [
+  { id:"hydroxyl",    name_en:"Hydroxyl",       name_zh:"羥基",       formula:"-OH",        smiles:"CCO",            type:"alcohol",   desc_en:"Defines alcohols. Polar, forms hydrogen bonds; raises boiling points.", desc_zh:"醇類的特徵官能基。極性,形成氫鍵;提高沸點。" },
+  { id:"carbonyl",    name_en:"Carbonyl",       name_zh:"羰基",       formula:"C=O",        smiles:"CC=O",           type:"aldehyde",  desc_en:"C=O double bond. Found in aldehydes and ketones; highly polar.", desc_zh:"C=O 雙鍵。存在於醛與酮中;極性強。" },
+  { id:"aldehyde",    name_en:"Aldehyde",       name_zh:"醛基",       formula:"-CHO",       smiles:"CCC=O",          type:"aldehyde",  desc_en:"Carbonyl with at least one H. Reactive; oxidizes easily to acid.", desc_zh:"羰基至少接一個氫。活性高,易氧化成酸。" },
+  { id:"ketone",      name_en:"Ketone",         name_zh:"酮基",       formula:"R-CO-R'",    smiles:"CCC(=O)CC",      type:"ketone",    desc_en:"Carbonyl between two carbons. Less reactive than aldehydes.", desc_zh:"羰基位於兩個碳之間。比醛活性低。" },
+  { id:"carboxyl",    name_en:"Carboxyl",       name_zh:"羧基",       formula:"-COOH",      smiles:"CC(=O)O",        type:"acid",      desc_en:"Defines carboxylic acids. Weakly acidic; donates a proton.", desc_zh:"羧酸的特徵基。弱酸性;可失去質子。" },
+  { id:"ester",       name_en:"Ester",          name_zh:"酯基",       formula:"-COO-R",     smiles:"CC(=O)OC",       type:"ester",     desc_en:"From acid + alcohol. Often fragrant; in fruit aromas and fats.", desc_zh:"由酸與醇形成。常具香味;存於水果香氣與油脂。" },
+  { id:"ether",       name_en:"Ether",          name_zh:"醚基",       formula:"R-O-R'",     smiles:"CCOCC",          type:"ether",     desc_en:"Two carbons bridged by oxygen. Low reactivity; good solvents.", desc_zh:"兩個碳由氧橋接。反應性低;良好溶劑。"},
+  { id:"amine",       name_en:"Amine",          name_zh:"胺基",       formula:"-NH2",       smiles:"CCN",            type:"amine",     desc_en:"NH2 group. Basic; found in amino acids and many drugs.", desc_zh:"NH2 基。鹼性;存於胺基酸與許多藥物。" },
+  { id:"amide",       name_en:"Amide",          name_zh:"醯胺基",     formula:"-CONH2",     smiles:"CC(=O)N",        type:"amide",     desc_en:"Carbonyl + amine. Backbone of proteins (peptide bond).", desc_zh:"羰基 + 胺。蛋白質骨架 (肽鍵)。" },
+  { id:"nitrile",     name_en:"Nitrile",        name_zh:"氰基",       formula:"-C≡N",       smiles:"CC#N",           type:"other",     desc_en:"C-N triple bond. Used in nylon synthesis; very toxic.", desc_zh:"C-N 三鍵。用於合成尼龍;劇毒。" },
+  { id:"nitro",       name_en:"Nitro",          name_zh:"硝基",       formula:"-NO2",       smiles:"C[N+](=O)[O-]",  type:"other",     desc_en:"NO2 group. Found in explosives (TNT) and dyes.", desc_zh:"NO2 基。存於炸藥 (TNT) 與染料。" },
+  { id:"thiol",       name_en:"Thiol",          name_zh:"硫醇基",     formula:"-SH",        smiles:"CCS",            type:"sulfur",    desc_en:"Sulfur analog of -OH. Strong odor; in cysteine.", desc_zh:"-OH 的硫類似物。氣味強烈;存於半胱胺酸。" },
+  { id:"sulfonyl",    name_en:"Sulfonic acid",  name_zh:"磺酸基",     formula:"-SO3H",      smiles:"CS(=O)(=O)O",    type:"sulfur",    desc_en:"Strong acid. Used in detergents and ion-exchange resins.", desc_zh:"強酸。用於清潔劑與離子交換樹脂。" },
+  { id:"phosphate",   name_en:"Phosphate",      name_zh:"磷酸基",     formula:"-OPO3H2",    smiles:"COP(=O)(O)O",    type:"other",     desc_en:"Critical in DNA backbone and ATP energy transfer.", desc_zh:"DNA 骨架與 ATP 能量傳遞的關鍵。" },
+  { id:"halide",      name_en:"Halide",         name_zh:"鹵素基",     formula:"-X",         smiles:"CCCl",           type:"halide",    desc_en:"Fluorine, chlorine, bromine, or iodine. Reactive; in solvents and drugs.", desc_zh:"氟、氯、溴或碘。活性高;存於溶劑與藥物。" },
+  { id:"alkene",      name_en:"Alkene",         name_zh:"烯基",       formula:"C=C",        smiles:"CC=CC",          type:"hydrocarbon", desc_en:"C-C double bond. Reactive site for addition; ethylene is the simplest.", desc_zh:"C-C 雙鍵。加成反應位點;最簡單為乙烯。" },
+  { id:"alkyne",      name_en:"Alkyne",         name_zh:"炔基",       formula:"C≡C",        smiles:"CC#CC",          type:"hydrocarbon", desc_en:"C-C triple bond. Highly reactive; acetylene burns hot.", desc_zh:"C-C 三鍵。活性高;乙炔燃燒溫度極高。" },
+  { id:"aromatic",    name_en:"Aromatic ring",  name_zh:"芳香環",     formula:"C6H5-",      smiles:"c1ccccc1",       type:"hydrocarbon", desc_en:"Benzene ring. Stable due to delocalized π electrons.", desc_zh:"苯環。π 電子離域使其穩定。" },
+  { id:"anhydride",   name_en:"Anhydride",      name_zh:"酸酐",       formula:"-CO-O-CO-",  smiles:"CC(=O)OC(=O)C",  type:"acid",      desc_en:"Two acyl groups bridged by oxygen. More reactive than esters.", desc_zh:"兩個醯基經氧橋接。比酯活性更高。" },
+  { id:"imine",       name_en:"Imine",          name_zh:"亞胺",       formula:"C=N",        smiles:"CC=NC",          type:"amine",     desc_en:"C=N double bond. Intermediate in many biological reactions.", desc_zh:"C=N 雙鍵。許多生化反應的中間物。" }
+];
+
+const MOLECULES = [
+  // Hydrocarbons
+  { id:"methane",    name_en:"Methane",      name_zh:"甲烷",     formula:"CH4",            smiles:"C",                      type:"hydrocarbon", desc_en:"Simplest alkane; main component of natural gas.", desc_zh:"最簡單的烷烴;天然氣主成分。" },
+  { id:"ethane",     name_en:"Ethane",       name_zh:"乙烷",     formula:"C2H6",           smiles:"CC",                     type:"hydrocarbon", desc_en:"Two-carbon alkane; in natural gas, used for ethylene.", desc_zh:"二碳烷烴;天然氣成分,用於生產乙烯。" },
+  { id:"propane",    name_en:"Propane",      name_zh:"丙烷",     formula:"C3H8",           smiles:"CCC",                    type:"hydrocarbon", desc_en:"Common fuel for grills and heating.", desc_zh:"烤肉與暖氣常用燃料。" },
+  { id:"butane",     name_en:"Butane",       name_zh:"丁烷",     formula:"C4H10",          smiles:"CCCC",                   type:"hydrocarbon", desc_en:"Lighter fluid; portable fuel.", desc_zh:"打火機油;便攜燃料。" },
+  { id:"ethylene",   name_en:"Ethylene",     name_zh:"乙烯",     formula:"C2H4",           smiles:"C=C",                    type:"hydrocarbon", desc_en:"Plant hormone; raw material for polyethylene plastic.", desc_zh:"植物激素;聚乙烯塑膠原料。" },
+  { id:"acetylene",  name_en:"Acetylene",    name_zh:"乙炔",     formula:"C2H2",           smiles:"C#C",                    type:"hydrocarbon", desc_en:"Fuel for cutting torches; burns very hot.", desc_zh:"切割火炬燃料;燃燒溫度極高。" },
+  { id:"benzene",    name_en:"Benzene",      name_zh:"苯",       formula:"C6H6",           smiles:"c1ccccc1",               type:"aromatic",    desc_en:"Foundational aromatic compound; carcinogenic.", desc_zh:"芳香族化合物的基礎;致癌。" },
+  { id:"toluene",    name_en:"Toluene",      name_zh:"甲苯",     formula:"C7H8",           smiles:"Cc1ccccc1",              type:"aromatic",    desc_en:"Solvent and precursor to TNT.", desc_zh:"溶劑與 TNT 前驅物。" },
+  { id:"naphthalene",name_en:"Naphthalene",  name_zh:"萘",       formula:"C10H8",          smiles:"c1ccc2ccccc2c1",         type:"aromatic",    desc_en:"Main component of mothballs.", desc_zh:"樟腦丸主成分。" },
+  { id:"styrene",    name_en:"Styrene",      name_zh:"苯乙烯",   formula:"C8H8",           smiles:"C=Cc1ccccc1",            type:"aromatic",    desc_en:"Monomer for polystyrene plastic.", desc_zh:"聚苯乙烯塑膠單體。" },
+  // Alcohols
+  { id:"methanol",   name_en:"Methanol",     name_zh:"甲醇",     formula:"CH3OH",          smiles:"CO",                     type:"alcohol",     desc_en:"Wood alcohol; toxic; antifreeze and fuel.", desc_zh:"木精;有毒;防凍劑與燃料。" },
+  { id:"ethanol",    name_en:"Ethanol",      name_zh:"乙醇",     formula:"C2H5OH",         smiles:"CCO",                    type:"alcohol",     desc_en:"Drinking alcohol; sanitizer; biofuel.", desc_zh:"飲用酒精;消毒劑;生質燃料。" },
+  { id:"isopropanol",name_en:"Isopropanol",  name_zh:"異丙醇",   formula:"C3H7OH",         smiles:"CC(C)O",                 type:"alcohol",     desc_en:"Rubbing alcohol; disinfectant.", desc_zh:"擦拭酒精;消毒劑。" },
+  { id:"glycerol",   name_en:"Glycerol",     name_zh:"甘油",     formula:"C3H8O3",         smiles:"OCC(O)CO",               type:"alcohol",     desc_en:"Triol; in cosmetics, soap, and as solvent.", desc_zh:"三元醇;用於化妝品、肥皂與溶劑。" },
+  // Acids
+  { id:"formic",     name_en:"Formic acid",  name_zh:"甲酸",     formula:"HCOOH",          smiles:"O=CO",                   type:"acid",        desc_en:"Simplest carboxylic acid; in ant stings.", desc_zh:"最簡單的羧酸;螞蟻叮咬成分。" },
+  { id:"acetic",     name_en:"Acetic acid",  name_zh:"乙酸",     formula:"CH3COOH",        smiles:"CC(=O)O",                type:"acid",        desc_en:"Main component of vinegar.", desc_zh:"醋的主成分。" },
+  { id:"citric",     name_en:"Citric acid",  name_zh:"檸檬酸",   formula:"C6H8O7",         smiles:"OC(=O)CC(O)(CC(=O)O)C(=O)O", type:"acid",    desc_en:"In citrus fruits; key in metabolism (Krebs cycle).", desc_zh:"柑橘類水果成分;代謝關鍵 (檸檬酸循環)。" },
+  { id:"lactic",     name_en:"Lactic acid",  name_zh:"乳酸",     formula:"C3H6O3",         smiles:"CC(O)C(=O)O",            type:"acid",        desc_en:"Builds up in muscles during exercise; in dairy.", desc_zh:"運動時肌肉累積;存於乳製品。" },
+  // Carbonyls
+  { id:"formaldehyde",name_en:"Formaldehyde",name_zh:"甲醛",     formula:"CH2O",           smiles:"C=O",                    type:"aldehyde",    desc_en:"Preservative; pungent and toxic.", desc_zh:"防腐劑;刺鼻有毒。" },
+  { id:"acetaldehyde",name_en:"Acetaldehyde",name_zh:"乙醛",     formula:"C2H4O",          smiles:"CC=O",                   type:"aldehyde",    desc_en:"Hangover-causing alcohol metabolite.", desc_zh:"造成宿醉的酒精代謝物。" },
+  { id:"acetone",    name_en:"Acetone",      name_zh:"丙酮",     formula:"C3H6O",          smiles:"CC(=O)C",                type:"ketone",      desc_en:"Common solvent; nail polish remover.", desc_zh:"常見溶劑;去光水。" },
+  // Esters & ethers
+  { id:"ethylacetate",name_en:"Ethyl acetate",name_zh:"乙酸乙酯",formula:"C4H8O2",         smiles:"CCOC(=O)C",              type:"ester",       desc_en:"Fruity solvent; in nail polish, glue.", desc_zh:"果香溶劑;用於指甲油與膠水。" },
+  { id:"diethylether",name_en:"Diethyl ether",name_zh:"乙醚",   formula:"C4H10O",         smiles:"CCOCC",                  type:"ether",       desc_en:"Early anesthetic; common lab solvent.", desc_zh:"早期麻醉劑;常用實驗室溶劑。" },
+  // Amines
+  { id:"methylamine",name_en:"Methylamine",  name_zh:"甲胺",     formula:"CH5N",           smiles:"CN",                     type:"amine",       desc_en:"Simplest primary amine; smells fishy.", desc_zh:"最簡單的一級胺;魚腥味。" },
+  { id:"aniline",    name_en:"Aniline",      name_zh:"苯胺",     formula:"C6H7N",          smiles:"Nc1ccccc1",              type:"amine",       desc_en:"Precursor to dyes, drugs, and polyurethane.", desc_zh:"染料、藥物與聚氨酯前驅物。" },
+  // Sugars
+  { id:"glucose",    name_en:"Glucose",      name_zh:"葡萄糖",   formula:"C6H12O6",        smiles:"OCC1OC(O)C(O)C(O)C1O",   type:"sugar",       desc_en:"Primary energy source for cells.", desc_zh:"細胞主要能量來源。" },
+  { id:"fructose",   name_en:"Fructose",     name_zh:"果糖",     formula:"C6H12O6",        smiles:"OCC1(O)OCC(O)C1O",       type:"sugar",       desc_en:"Fruit sugar; sweeter than glucose.", desc_zh:"水果糖;比葡萄糖甜。" },
+  { id:"sucrose",    name_en:"Sucrose",      name_zh:"蔗糖",     formula:"C12H22O11",      smiles:"OCC1OC(OC2(CO)OC(CO)C(O)C2O)C(O)C(O)C1O", type:"sugar", desc_en:"Common table sugar; glucose + fructose.", desc_zh:"普通食用糖;葡萄糖 + 果糖。" },
+  // Biologically important
+  { id:"caffeine",   name_en:"Caffeine",     name_zh:"咖啡因",   formula:"C8H10N4O2",      smiles:"CN1C=NC2=C1C(=O)N(C)C(=O)N2C", type:"drug",  desc_en:"Stimulant; in coffee, tea, and many soft drinks.", desc_zh:"刺激物;存於咖啡、茶與汽水。" },
+  { id:"aspirin",    name_en:"Aspirin",      name_zh:"阿斯匹靈", formula:"C9H8O4",         smiles:"CC(=O)Oc1ccccc1C(=O)O",  type:"drug",        desc_en:"Pain reliever; anti-inflammatory; blood thinner.", desc_zh:"止痛劑;消炎;血液稀釋劑。" },
+  { id:"paracetamol",name_en:"Paracetamol",  name_zh:"普拿疼",   formula:"C8H9NO2",        smiles:"CC(=O)Nc1ccc(O)cc1",     type:"drug",        desc_en:"Common pain reliever and fever reducer.", desc_zh:"常用止痛退燒藥。" },
+  { id:"ibuprofen",  name_en:"Ibuprofen",    name_zh:"布洛芬",   formula:"C13H18O2",       smiles:"CC(C)Cc1ccc(cc1)C(C)C(=O)O", type:"drug",    desc_en:"NSAID; widely used pain reliever.", desc_zh:"非類固醇消炎止痛劑。" },
+  { id:"penicillin", name_en:"Penicillin G", name_zh:"青黴素 G", formula:"C16H18N2O4S",    smiles:"CC1(C)SC2C(NC(=O)Cc3ccccc3)C(=O)N2C1C(=O)O", type:"drug", desc_en:"First widely used antibiotic.", desc_zh:"第一個廣泛使用的抗生素。" },
+  { id:"urea",       name_en:"Urea",         name_zh:"尿素",     formula:"CH4N2O",         smiles:"NC(=O)N",                type:"amide",       desc_en:"Nitrogen waste in urine; first organic compound synthesized.", desc_zh:"尿液中氮廢物;首個人工合成有機物。" },
+  { id:"glycine",    name_en:"Glycine",      name_zh:"甘胺酸",   formula:"C2H5NO2",        smiles:"NCC(=O)O",               type:"amino",       desc_en:"Simplest amino acid; building block of proteins.", desc_zh:"最簡單的胺基酸;蛋白質基本單元。" },
+  { id:"alanine",    name_en:"Alanine",      name_zh:"丙胺酸",   formula:"C3H7NO2",        smiles:"CC(N)C(=O)O",            type:"amino",       desc_en:"Non-essential amino acid; common in proteins.", desc_zh:"非必需胺基酸;蛋白質常見成分。" },
+  { id:"phenylalanine",name_en:"Phenylalanine",name_zh:"苯丙胺酸",formula:"C9H11NO2",      smiles:"NC(Cc1ccccc1)C(=O)O",    type:"amino",       desc_en:"Essential amino acid; precursor to tyrosine.", desc_zh:"必需胺基酸;酪胺酸前驅物。" },
+  { id:"cholesterol",name_en:"Cholesterol",  name_zh:"膽固醇",   formula:"C27H46O",        smiles:"CC(C)CCCC(C)C1CCC2C1(CCC3C2CC=C4C3(CCC(C4)O)C)C", type:"lipid", desc_en:"Steroid in cell membranes; precursor to hormones.", desc_zh:"細胞膜固醇;荷爾蒙前驅物。" },
+  { id:"adenine",    name_en:"Adenine",      name_zh:"腺嘌呤",   formula:"C5H5N5",         smiles:"Nc1ncnc2[nH]cnc12",      type:"nucleobase",  desc_en:"DNA/RNA base; pairs with thymine/uracil.", desc_zh:"DNA/RNA 鹼基;配對胸腺嘧啶/尿嘧啶。" },
+  { id:"thymine",    name_en:"Thymine",      name_zh:"胸腺嘧啶", formula:"C5H6N2O2",       smiles:"Cc1cn(c(=O)[nH]c1=O)",   type:"nucleobase",  desc_en:"DNA base; pairs with adenine.", desc_zh:"DNA 鹼基;配對腺嘌呤。" },
+  { id:"cytosine",   name_en:"Cytosine",     name_zh:"胞嘧啶",   formula:"C4H5N3O",        smiles:"Nc1ccn(c(=O)n1)",        type:"nucleobase",  desc_en:"DNA/RNA base; pairs with guanine.", desc_zh:"DNA/RNA 鹼基;配對鳥嘌呤。" },
+  { id:"guanine",    name_en:"Guanine",      name_zh:"鳥嘌呤",   formula:"C5H5N5O",        smiles:"Nc1nc2[nH]cnc2c(=O)[nH]1", type:"nucleobase", desc_en:"DNA/RNA base; pairs with cytosine.", desc_zh:"DNA/RNA 鹼基;配對胞嘧啶。" },
+  // Polymers / others
+  { id:"vanillin",   name_en:"Vanillin",     name_zh:"香草醛",   formula:"C8H8O3",         smiles:"COc1cc(C=O)ccc1O",       type:"aromatic",    desc_en:"Main flavor of vanilla bean.", desc_zh:"香草豆主要香氣成分。" },
+  { id:"capsaicin",  name_en:"Capsaicin",    name_zh:"辣椒素",   formula:"C18H27NO3",      smiles:"CC(C)/C=C/CCCCC(=O)NCc1ccc(O)c(OC)c1", type:"alkaloid", desc_en:"Spicy heat in chili peppers.", desc_zh:"辣椒中的辣味來源。" },
+  { id:"nicotine",   name_en:"Nicotine",     name_zh:"尼古丁",   formula:"C10H14N2",       smiles:"CN1CCCC1c2cccnc2",       type:"alkaloid",    desc_en:"Addictive stimulant in tobacco.", desc_zh:"菸草中的成癮性刺激物。" },
+  { id:"morphine",   name_en:"Morphine",     name_zh:"嗎啡",     formula:"C17H19NO3",      smiles:"CN1CCC23C4Oc5c2c(CC1C3C=CC4O)cc(O)c5", type:"alkaloid", desc_en:"Potent opiate pain reliever.", desc_zh:"強效鴉片類止痛劑。" }
+];
+
+const ORGANIC_CATEGORIES = {
+  hydrocarbon: { en: "Hydrocarbons", zh: "碳氫化合物" },
+  aromatic:    { en: "Aromatic",     zh: "芳香族" },
+  alcohol:     { en: "Alcohols",     zh: "醇類" },
+  acid:        { en: "Acids",        zh: "酸類" },
+  aldehyde:    { en: "Aldehydes",    zh: "醛類" },
+  ketone:      { en: "Ketones",      zh: "酮類" },
+  ester:       { en: "Esters",       zh: "酯類" },
+  ether:       { en: "Ethers",       zh: "醚類" },
+  amine:       { en: "Amines",       zh: "胺類" },
+  amide:       { en: "Amides",       zh: "醯胺類" },
+  sugar:       { en: "Sugars",       zh: "糖類" },
+  amino:       { en: "Amino acids",  zh: "胺基酸" },
+  nucleobase:  { en: "Nucleobases",  zh: "核鹼基" },
+  lipid:       { en: "Lipids",       zh: "脂質" },
+  drug:        { en: "Drugs",        zh: "藥物" },
+  alkaloid:    { en: "Alkaloids",    zh: "生物鹼" },
+  halide:      { en: "Halides",      zh: "鹵化物" },
+  sulfur:      { en: "Sulfur",       zh: "含硫" },
+  other:       { en: "Other",        zh: "其他" }
+};
+
+// ============================================================
+// State + i18n apply
+// ============================================================
+let currentLang = "en";
+
+function t(key) { return I18N[currentLang][key]; }
+function catLabel(cat) { return CATEGORY_LABEL[cat][currentLang]; }
+function elName(el) { return currentLang === "zh" ? el[3] : el[2]; }
+function elDesc(el) { return currentLang === "zh" ? el[16] : el[15]; }
+function elDiscoverer(el) { return currentLang === "zh" ? el[14] : el[13]; }
+function molName(m) { return currentLang === "zh" ? m.name_zh : m.name_en; }
+function molDesc(m) { return currentLang === "zh" ? m.desc_zh : m.desc_en; }
+function orgCatLabel(c) { return ORGANIC_CATEGORIES[c] ? ORGANIC_CATEGORIES[c][currentLang] : c; }
+
+// ============================================================
+// SMILES rendering
+// ============================================================
+let smilesDrawer = null;
+let smilesDrawerSmall = null;
+
+function initDrawers() {
+  if (typeof SmilesDrawer === "undefined") return false;
+  const themeName = isDark ? "dark" : "light";
+  smilesDrawer = new SmilesDrawer.Drawer({ width: 380, height: 260, padding: 8, bondThickness: 1.0, fontSizeLarge: 12, fontSizeSmall: 10 });
+  smilesDrawerSmall = new SmilesDrawer.Drawer({ width: 200, height: 110, padding: 6, bondThickness: 0.9, fontSizeLarge: 10, fontSizeSmall: 8 });
+  return true;
+}
+
+function drawStructure(smiles, targetSvg, large) {
+  if (!smilesDrawer) {
+    if (!initDrawers()) {
+      targetSvg.innerHTML = `<text x="50%" y="50%" text-anchor="middle" font-size="12" fill="#888">Loading…</text>`;
+      return;
+    }
+  }
+  const drawer = large ? smilesDrawer : smilesDrawerSmall;
+  const themeName = isDark ? "dark" : "light";
+  SmilesDrawer.parse(smiles, function (tree) {
+    drawer.draw(tree, targetSvg, themeName, false);
+  }, function (err) {
+    targetSvg.innerHTML = `<text x="50%" y="50%" text-anchor="middle" font-size="11" fill="#c33">Parse error</text>`;
+  });
+}
+
+// ============================================================
+// Build periodic table grid
+// ============================================================
+const grid = document.getElementById("grid");
+const cellMap = {};
+
+function buildGrid() {
+  grid.innerHTML = "";
+  ELEMENTS.forEach(el => {
+    const c = colorFor(el[7]);
+    const cell = document.createElement("button");
+    cell.type = "button";
+    cell.className = "cell";
+    cell.dataset.num = el[0];
+    cell.dataset.cat = el[7];
+    cell.dataset.searchEn = (el[2] + " " + el[1] + " " + el[0]).toLowerCase();
+    cell.dataset.searchZh = el[3] + " " + el[1] + " " + el[0];
+    cell.style.background = c.bg;
+    cell.style.color = c.text;
+    cell.style.borderColor = c.border;
+    cell.style.gridColumn = el[5];
+    cell.style.gridRow = el[6];
+    cell.innerHTML = `<div class="cell-num">${el[0]}</div><div class="cell-sym">${el[1]}</div><div class="cell-mass">${el[4]}</div>`;
+    cell.addEventListener("click", () => showDetail(el));
+    grid.appendChild(cell);
+    cellMap[el[0]] = cell;
+  });
+
+  const laLabel = document.createElement("div");
+  laLabel.className = "row-label";
+  laLabel.style.gridRow = "9";
+  laLabel.textContent = "57-71";
+  grid.appendChild(laLabel);
+
+  const acLabel = document.createElement("div");
+  acLabel.className = "row-label";
+  acLabel.style.gridRow = "10";
+  acLabel.textContent = "89-103";
+  grid.appendChild(acLabel);
+}
+
+function buildLegend() {
+  const legendEl = document.getElementById("legend");
+  legendEl.innerHTML = "";
+  Object.keys(CATEGORY_LABEL).forEach(key => {
+    const c = colorFor(key);
+    const pill = document.createElement("span");
+    pill.className = "legend-pill";
+    pill.style.background = c.bg;
+    pill.style.color = c.text;
+    pill.style.borderColor = c.border;
+    pill.textContent = catLabel(key);
+    pill.addEventListener("click", () => {
+      document.getElementById("filter").value = key;
+      applyFilter();
+    });
+    legendEl.appendChild(pill);
+  });
+}
+
+function buildFilter() {
+  const sel = document.getElementById("filter");
+  const current = sel.value || "all";
+  sel.innerHTML = `<option value="all">${t("allCategories")}</option>`;
+  Object.keys(CATEGORY_LABEL).forEach(key => {
+    const opt = document.createElement("option");
+    opt.value = key;
+    opt.textContent = catLabel(key);
+    sel.appendChild(opt);
+  });
+  sel.value = current;
+}
+
+// Bohr model
+function bohrSvg(symbol, shells, color) {
+  const size = 280;
+  const cx = size / 2;
+  const cy = size / 2;
+  const maxRadius = 120;
+  const nShells = shells.length;
+  const ringStep = nShells > 0 ? maxRadius / nShells : 0;
+  let svg = `<svg class="bohr-svg" viewBox="0 0 ${size} ${size}" width="${size}" height="${size}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Bohr model of ${symbol}">`;
+  for (let i = 0; i < nShells; i++) {
+    const r = (i + 1) * ringStep;
+    svg += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${color.border}" stroke-width="0.8" opacity="0.45"/>`;
+  }
+  svg += `<circle cx="${cx}" cy="${cy}" r="14" fill="${color.border}" opacity="0.85"/>`;
+  svg += `<text x="${cx}" y="${cy}" text-anchor="middle" dominant-baseline="central" fill="${color.bg}" font-size="13" font-weight="500" font-family="inherit">${symbol}</text>`;
+  for (let i = 0; i < nShells; i++) {
+    const r = (i + 1) * ringStep;
+    const count = shells[i];
+    for (let j = 0; j < count; j++) {
+      const angle = (j / count) * Math.PI * 2 - Math.PI / 2;
+      const ex = cx + r * Math.cos(angle);
+      const ey = cy + r * Math.sin(angle);
+      svg += `<circle cx="${ex}" cy="${ey}" r="3" fill="${color.border}"/>`;
+    }
+    svg += `<text x="${cx + r + 6}" y="${cy}" font-size="9" fill="${color.border}" font-family="inherit" dominant-baseline="central" opacity="0.7">${count}e⁻</text>`;
+  }
+  svg += `</svg>`;
+  return svg;
+}
+
+let currentElement = null;
+
+function showDetail(el) {
+  currentElement = el;
+  const c = colorFor(el[7]);
+  const cat = catLabel(el[7]);
+  const mp = el[8] !== null ? el[8] + " °C" : t("unknown");
+  const bp = el[9] !== null ? el[9] + " °C" : t("unknown");
+  const period = el[6] >= 9 ? (el[6] === 9 ? 6 : 7) : el[6];
+  const year = el[12];
+  const discoveredText = year === null ? t("antiquity") : year;
+
+  document.getElementById("detail").innerHTML = `
+    <div class="detail-grid">
+      <div class="detail-tile" style="background:${c.bg};color:${c.text};border-color:${c.border};">
+        <div class="num">${el[0]}</div>
+        <div class="sym">${el[1]}</div>
+        <div class="mass">${el[4]}</div>
+      </div>
+      <div>
+        <h2 class="detail-name">${elName(el)}</h2>
+        <div class="detail-meta">${cat} · ${t("group")} ${el[5]} · ${t("period")} ${period}</div>
+        <p class="detail-desc">${elDesc(el)}</p>
+        <div class="detail-props">
+          <div class="prop"><div class="prop-label">${t("propConfig")}</div><div class="prop-value">${el[10]}</div></div>
+          <div class="prop"><div class="prop-label">${t("propShells")}</div><div class="prop-value">${el[11].join(", ")}</div></div>
+          <div class="prop"><div class="prop-label">${t("propMelt")}</div><div class="prop-value">${mp}</div></div>
+          <div class="prop"><div class="prop-label">${t("propBoil")}</div><div class="prop-value">${bp}</div></div>
+          <div class="prop"><div class="prop-label">${t("propDiscovered")}</div><div class="prop-value">${discoveredText}</div></div>
+          <div class="prop"><div class="prop-label">${t("propBy")}</div><div class="prop-value">${elDiscoverer(el)}</div></div>
+        </div>
+        <div class="bohr-section">
+          <div class="bohr-title">${t("bohrTitle")}</div>
+          ${bohrSvg(el[1], el[11], c)}
+        </div>
+      </div>
+    </div>`;
+}
+
+function applyFilter() {
+  const q = document.getElementById("search").value.trim().toLowerCase();
+  const cat = document.getElementById("filter").value;
+  Object.values(cellMap).forEach(cell => {
+    const matchQ = !q || cell.dataset.searchEn.includes(q) || cell.dataset.searchZh.includes(q);
+    const matchC = cat === "all" || cell.dataset.cat === cat;
+    cell.style.opacity = (matchQ && matchC) ? "1" : "0.15";
+    cell.style.pointerEvents = (matchQ && matchC) ? "" : "none";
+  });
+}
+
+// ============================================================
+// Organic chemistry module
+// ============================================================
+let currentTab = "groups";
+
+function getCurrentItems() {
+  return currentTab === "groups" ? FUNCTIONAL_GROUPS : MOLECULES;
+}
+
+function buildOrganicFilter() {
+  const sel = document.getElementById("organic-filter");
+  const items = getCurrentItems();
+  const usedTypes = new Set(items.map(x => x.type));
+  sel.innerHTML = `<option value="all">${t("allCategories")}</option>`;
+  Object.keys(ORGANIC_CATEGORIES).forEach(key => {
+    if (!usedTypes.has(key)) return;
+    const opt = document.createElement("option");
+    opt.value = key;
+    opt.textContent = orgCatLabel(key);
+    sel.appendChild(opt);
+  });
+}
+
+function buildOrganicGrid() {
+  const items = getCurrentItems();
+  const q = document.getElementById("organic-search").value.trim().toLowerCase();
+  const f = document.getElementById("organic-filter").value;
+  const gridEl = document.getElementById("organic-grid");
+  gridEl.innerHTML = "";
+  items.forEach(item => {
+    const matchQ = !q || item.name_en.toLowerCase().includes(q) || item.name_zh.includes(q) || item.formula.toLowerCase().includes(q);
+    const matchF = f === "all" || item.type === f;
+    if (!matchQ || !matchF) return;
+    const card = document.createElement("div");
+    card.className = "organic-card";
+    const svgId = `mini-${item.id}`;
+    card.innerHTML = `
+      <div class="struct"><svg id="${svgId}" width="180" height="100"></svg></div>
+      <div class="name">${molName(item)}</div>
+      <div class="formula">${item.formula}</div>
+    `;
+    card.addEventListener("click", () => showOrganicDetail(item));
+    gridEl.appendChild(card);
+    setTimeout(() => drawStructure(item.smiles, document.getElementById(svgId), false), 0);
+  });
+}
+
+function showOrganicDetail(item) {
+  const detail = document.getElementById("organic-detail");
+  detail.classList.add("open");
+  const svgId = `large-${item.id}`;
+  detail.innerHTML = `
+    <div class="organic-detail-grid">
+      <div class="struct"><svg id="${svgId}" width="350" height="240"></svg></div>
+      <div>
+        <h3>${molName(item)}</h3>
+        <div class="formula">${t("formulaLabel")}: ${item.formula} · ${t("categoryLabel")}: ${orgCatLabel(item.type)}</div>
+        <p class="desc">${molDesc(item)}</p>
+        <div class="smiles">${t("smilesLabel")}: ${item.smiles}</div>
+      </div>
+    </div>`;
+  setTimeout(() => drawStructure(item.smiles, document.getElementById(svgId), true), 0);
+  detail.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+// ============================================================
+// Apply language
+// ============================================================
+function applyLanguage() {
+  document.documentElement.lang = currentLang === "zh" ? "zh-Hant" : "en";
+  document.getElementById("page-title").textContent = t("pageTitle");
+  document.getElementById("page-subtitle").textContent = t("pageSubtitle");
+  document.getElementById("organic-btn-label").textContent = t("organicBtn");
+  document.getElementById("modal-title").textContent = t("organicTitle");
+  document.getElementById("tab-groups").textContent = t("tabGroups");
+  document.getElementById("tab-molecules").textContent = t("tabMolecules");
+  document.getElementById("search").placeholder = t("searchPlaceholder");
+  document.getElementById("organic-search").placeholder = t("organicSearchPlaceholder");
+  document.getElementById("detail-empty") && (document.getElementById("detail-empty").textContent = t("detailEmpty"));
+  document.getElementById("lang-en").classList.toggle("active", currentLang === "en");
+  document.getElementById("lang-zh").classList.toggle("active", currentLang === "zh");
+
+  buildLegend();
+  buildFilter();
+  buildOrganicFilter();
+  if (currentElement) showDetail(currentElement);
+  else document.getElementById("detail").innerHTML = `<div class="detail-empty">${t("detailEmpty")}</div>`;
+  buildOrganicGrid();
+}
+
+// ============================================================
+// Wire up events
+// ============================================================
+document.getElementById("lang-en").addEventListener("click", () => { currentLang = "en"; applyLanguage(); });
+document.getElementById("lang-zh").addEventListener("click", () => { currentLang = "zh"; applyLanguage(); });
+
+document.getElementById("search").addEventListener("input", applyFilter);
+document.getElementById("filter").addEventListener("change", applyFilter);
+
+document.getElementById("open-organic").addEventListener("click", () => {
+  document.getElementById("organic-overlay").classList.add("open");
+  document.body.style.overflow = "hidden";
+  if (document.getElementById("organic-grid").children.length === 0) buildOrganicGrid();
+});
+document.getElementById("modal-close").addEventListener("click", () => {
+  document.getElementById("organic-overlay").classList.remove("open");
+  document.body.style.overflow = "";
+});
+document.getElementById("organic-overlay").addEventListener("click", (e) => {
+  if (e.target.id === "organic-overlay") {
+    document.getElementById("organic-overlay").classList.remove("open");
+    document.body.style.overflow = "";
+  }
+});
+
+document.querySelectorAll(".tab").forEach(tab => {
+  tab.addEventListener("click", () => {
+    document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+    tab.classList.add("active");
+    currentTab = tab.dataset.tab;
+    document.getElementById("organic-detail").classList.remove("open");
+    buildOrganicFilter();
+    document.getElementById("organic-filter").value = "all";
+    document.getElementById("organic-search").value = "";
+    buildOrganicGrid();
+  });
+});
+document.getElementById("organic-search").addEventListener("input", buildOrganicGrid);
+document.getElementById("organic-filter").addEventListener("change", buildOrganicGrid);
+
+// Initial render
+buildGrid();
+applyLanguage();
+</script>
+</body>
+</html>
